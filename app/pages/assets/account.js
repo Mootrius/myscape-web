@@ -8,9 +8,10 @@
   // trashDeleteBtnHtml.
   const TRASH_ICON_SVG = '<svg class="trash-delete-icon" width="15" height="15" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M2 4H14" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><path d="M6 4V2.5C6 2.22386 6.22386 2 6.5 2H9.5C9.77614 2 10 2.22386 10 2.5V4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M3.5 4L4.1 13.2C4.13 13.66 4.51 14 4.97 14H11.03C11.49 14 11.87 13.66 11.9 13.2L12.5 4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M6.5 6.5V11.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/><path d="M9.5 6.5V11.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>';
 
-  // A chain with a gap in the middle: two links on a diagonal, ends apart. Used
-  // by UNLINK (Linked Accounts) with the same two-step confirm as the trash can.
-  const UNLINK_ICON_SVG = '<svg class="trash-delete-icon" width="15" height="15" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><rect x="-3" y="-2" width="6" height="4" rx="2" transform="translate(11.4 4.6) rotate(-45)" stroke="currentColor" stroke-width="1.4"/><rect x="-3" y="-2" width="6" height="4" rx="2" transform="translate(4.6 11.4) rotate(-45)" stroke="currentColor" stroke-width="1.4"/></svg>';
+  // A chain link split in two, each half a rounded hook, with a bar across the
+  // break. Used by UNLINK (Linked Accounts) with the same two-step confirm as
+  // the trash can.
+  const UNLINK_ICON_SVG = '<svg class="trash-delete-icon" width="15" height="15" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><g transform="translate(8 8) rotate(-45)" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M-2.6 -2.2H-5A2.2 2.2 0 0 0 -5 2.2H-2.6"/><path d="M2.6 -2.2H5A2.2 2.2 0 0 1 5 2.2H2.6"/><path d="M0 -3.8V3.8"/></g></svg>';
 
   // Two arrows swapping places, for SWITCH (Linked Accounts).
   const SWITCH_ICON_SVG = '<svg class="trash-delete-icon" width="15" height="15" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M2.5 5H13M10.5 2.5L13 5L10.5 7.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M13.5 11H3M5.5 8.5L3 11L5.5 13.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
