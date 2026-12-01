@@ -15,7 +15,9 @@ from app.models import (
     _utcnow,
 )
 from app.pages import _SITE_URL
+from app.possessions import get_owned_breakdown, resolve_item_display
 from app.purchase_goals import (
+    COINS_ITEM_ID,
     build_purchase_goal_share_snapshot,
     build_purchase_goals_state,
     get_mapping,
@@ -32,9 +34,11 @@ from app.schemas import (
     SetGearSetupIconRequest,
     SetGearSetupOrderRequest,
     SetGearSlotRequest,
+    SetSellingTowardRequest,
     SetStillToPurchaseOrderRequest,
     SetStillToPurchaseSortRequest,
 )
+from app.selling_toward import owned_totals, search_owned_items
 from app.sharing import SHARE_DEFAULT_LIFETIME, generate_share_code
 
 router = APIRouter()
@@ -82,6 +86,7 @@ def duplicate_gear_setup(
         inventory=copy.deepcopy(source.inventory or [None] * INVENTORY_SIZE),
         still_to_purchase_sort_mode=source.still_to_purchase_sort_mode or "low_to_high",
         still_to_purchase_custom_order=copy.deepcopy(source.still_to_purchase_custom_order),
+        selling_toward=copy.deepcopy(source.selling_toward or []),
     )
     db.add(new_setup)
     db.commit()
@@ -308,6 +313,51 @@ def move_gear_slot_item(
 
     setup.equipment = equipment
     setup.inventory = inventory
+    db.commit()
+    return build_purchase_goals_state(db, game_account)
+
+
+@router.get("/api/selling-toward/search")
+def search_selling_toward_items(
+    q: str = "",
+    db: Session = Depends(get_db),
+    game_account: GameAccount = Depends(get_current_verified_game_account_from_session),
+):
+    """The "Selling toward" search box: items the player owns (every storage
+    the Storages Viewer shows) whose name matches, with the quantity owned and
+    unit price. See search_owned_items in app/selling_toward.py.
+    """
+    return {"results": search_owned_items(db, game_account, q)}
+
+
+@router.put("/api/gear-setups/{setup_id}/selling-toward")
+def set_selling_toward(
+    setup_id: str,
+    payload: SetSellingTowardRequest,
+    db: Session = Depends(get_db),
+    game_account: GameAccount = Depends(get_current_verified_game_account_from_session),
+):
+    """Replaces a setup's "Selling toward" list. An item newly added must be
+    one the player owns now; entries already on the list stay even if since
+    sold, so quantities can still be edited. Names are stored from the
+    server's own lookup, never trusted from the client.
+    """
+    setup = _get_owned_gear_setup(db, game_account, setup_id)
+    existing_ids = {e.get("itemId") for e in (setup.selling_toward or []) if isinstance(e, dict)}
+    owned = owned_totals(db, game_account)
+    mapping, _ = get_mapping()
+    breakdown = get_owned_breakdown(db, game_account)
+    new_list = []
+    for item in payload.items:
+        if item.item_id == COINS_ITEM_ID:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Coins are already counted toward your goal.")
+        if item.item_id not in existing_ids and owned.get(item.item_id, 0) <= 0:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="You don't have that item.")
+        fallback = (breakdown.get(item.item_id) or {}).get("itemName")
+        name = resolve_item_display(item.item_id, fallback, mapping)["name"]
+        new_list.append({"itemId": item.item_id, "itemName": name, "quantity": item.quantity})
+    # Whole-list assignment: SQLAlchemy does not detect in-place JSONB edits.
+    setup.selling_toward = new_list
     db.commit()
     return build_purchase_goals_state(db, game_account)
 

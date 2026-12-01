@@ -599,6 +599,11 @@ class GearSetup(Base):
     # Drag order for "custom": [{"slotType": "equipment"|"inventory", "slot":
     # <str|int>}]. Unlisted items fall back to cost-ascending.
     still_to_purchase_custom_order = Column(JSONB, nullable=True)
+    # Items the player plans to sell toward this setup: [{"itemId": int,
+    # "itemName": str, "quantity": int}]. Valued at live GE prices on read
+    # (app/selling_toward.py); the sale value fills the dimmed part of the
+    # setup's progress bar and nothing else.
+    selling_toward = Column(JSONB, nullable=False, default=list, server_default="[]")
     # Drag order of the setup list; build_gear_setups orders by this, then
     # created_at. Reorders rewrite all rows to positions 0, 1, 2, ...
     sort_order = Column(Float, nullable=True)

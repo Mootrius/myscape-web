@@ -1300,6 +1300,39 @@ class MoveGearSlotItemRequest(BaseModel):
         return value
 
 
+MAX_SELLING_TOWARD_ITEMS = 200
+MAX_SELLING_TOWARD_QUANTITY = 2_147_483_647
+
+
+class SellingTowardItemIn(BaseModel):
+    item_id: int
+    quantity: int
+
+    @field_validator("quantity")
+    @classmethod
+    def check_quantity(cls, value: int) -> int:
+        if value < 1 or value > MAX_SELLING_TOWARD_QUANTITY:
+            raise ValueError("quantity must be at least 1.")
+        return value
+
+
+class SetSellingTowardRequest(BaseModel):
+    """Replaces a setup's whole "Selling toward" list (see selling_toward on
+    GearSetup in app/models.py). One entry per item id.
+    """
+
+    items: List[SellingTowardItemIn]
+
+    @field_validator("items")
+    @classmethod
+    def check_items(cls, value: List[SellingTowardItemIn]) -> List[SellingTowardItemIn]:
+        if len(value) > MAX_SELLING_TOWARD_ITEMS:
+            raise ValueError(f"At most {MAX_SELLING_TOWARD_ITEMS} items can be listed.")
+        if len({i.item_id for i in value}) != len(value):
+            raise ValueError("Each item can only be listed once.")
+        return value
+
+
 STILL_TO_PURCHASE_SORT_MODES = (
     "low_to_high", "high_to_low", "alphabetical", "reverse_alphabetical", "custom",
 )

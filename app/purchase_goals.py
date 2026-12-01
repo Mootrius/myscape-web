@@ -934,11 +934,15 @@ def _build_one_gear_setup(
     coins: int,
     base_pool_by_id: Dict[int, int],
     base_pool_by_name: Dict[str, int],
+    owned_totals: Optional[Dict[int, int]] = None,
 ) -> dict:
     """Resolves ONE GearSetup row into the dict shape GET /api/gear-setups
     returns; shared with build_purchase_goal_share_snapshot.
     base_pool_by_id/base_pool_by_name are copied, not mutated: setups are
     alternate goals, so each starts from the same untouched pool.
+    owned_totals ({item_id: quantity owned}, see app/selling_toward.py) is
+    passed only for the player's own page: it adds the "Selling toward" fields.
+    The share snapshot omits it, so a shared setup never shows them.
     """
     total_cost = 0
     total_full_cost = 0
@@ -973,6 +977,21 @@ def _build_one_gear_setup(
     still_to_purchase, next_purchase = _still_to_purchase_summary(
         equipment, inventory, coins, sort_mode, s.still_to_purchase_custom_order
     )
+    selling_fields = {}
+    if owned_totals is not None:
+        # Lazy import: app.selling_toward imports this module.
+        from app.selling_toward import resolve_selling_toward
+
+        selling_rows, selling_total = resolve_selling_toward(s.selling_toward, owned_totals, mapping, prices)
+        # Liquid coins plus sale value, as a share of the cost: the dimmed
+        # segment of the progress bar. Slot colours, "Next purchase" and
+        # progressPct above keep using coins alone.
+        selling_pct = 100.0 if total_cost <= 0 else round(min(coins + selling_total, total_cost) / total_cost * 100, 1)
+        selling_fields = {
+            "sellingToward": selling_rows,
+            "sellingTotal": selling_total,
+            "sellingProgressPct": selling_pct,
+        }
     return {
         "id": str(s.id),
         "name": s.name or "Untitled Setup",
@@ -988,6 +1007,7 @@ def _build_one_gear_setup(
         "stillToPurchaseSort": sort_mode,
         "stillToPurchase": still_to_purchase,
         "nextPurchase": next_purchase,
+        **selling_fields,
     }
 
 
@@ -1003,7 +1023,18 @@ def build_gear_setups(db: Session, game_account: GameAccount, mapping: dict, pri
         .all()
     )
     base_pool_by_id, base_pool_by_name = build_owned_pools(db, game_account)
-    return [_build_one_gear_setup(s, mapping, prices, coins, base_pool_by_id, base_pool_by_name) for s in setups]
+    # Per-id owned quantities are only swept when some setup lists items to
+    # sell; otherwise the fields still appear (empty) without the extra reads.
+    if any(s.selling_toward for s in setups):
+        from app.selling_toward import owned_totals as _owned_totals  # lazy: import cycle
+
+        owned_totals = _owned_totals(db, game_account)
+    else:
+        owned_totals = {}
+    return [
+        _build_one_gear_setup(s, mapping, prices, coins, base_pool_by_id, base_pool_by_name, owned_totals)
+        for s in setups
+    ]
 
 
 def build_purchase_goals_state(db: Session, game_account: GameAccount) -> dict:
