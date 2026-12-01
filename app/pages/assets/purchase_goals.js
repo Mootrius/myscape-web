@@ -1095,7 +1095,7 @@
     if (listEl.contains(document.activeElement)) return;
 
     if (!items.length) {
-      emptyEl.textContent = 'Search your items above to add things you plan to sell toward this setup. Their value fills the dimmed part of the progress bar.';
+      emptyEl.textContent = 'Search through your items above to add items you\'d like to sell toward this purchase goal setup.';
       emptyEl.style.display = '';
       listEl.style.display = 'none';
       listEl.innerHTML = '';

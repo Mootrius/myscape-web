@@ -149,7 +149,7 @@ def _purchase_goals_panel_markup() -> Tuple[str, str, str]:
           </div>
           <div id="pgSellingView" style="display:none;">
             <div class="search-box search-box-full pg-sell-search">
-              <input type="text" id="pgSellSearchInput" placeholder="Search your items to sell" autocomplete="off" />
+              <input type="text" id="pgSellSearchInput" placeholder="Search your items..." autocomplete="off" />
               <div class="suggestions" id="pgSellSuggestions"></div>
             </div>
             <div class="pg-sell-total" id="pgSellTotal"></div>
