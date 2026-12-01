@@ -419,6 +419,14 @@
       sellFillEl.setAttribute('data-tooltip', 'Selling \u2022 ' + formatGpLabel(setup.sellingTotal || 0));
     }
 
+    // The empty part of the bar (the track itself; the fills carry their own
+    // tooltips): what is still missing after liquid gp and the selling list.
+    var trackEl = document.getElementById('pgOverlayTrack');
+    if (trackEl) {
+      var remaining = Math.max(0, (setup.totalCost || 0) - (PG.data.coins || 0) - (setup.sellingTotal || 0));
+      trackEl.setAttribute('data-tooltip', 'Remaining \u2022 ' + formatGpLabel(remaining));
+    }
+
     var iconImgEl = document.getElementById('pgOverlayIconImg');
     var iconPlaceholderEl = document.getElementById('pgOverlayIconPlaceholder');
     var iconTriggerEl = document.getElementById('pgIconTrigger');

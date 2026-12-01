@@ -106,7 +106,7 @@ def _purchase_goals_panel_markup() -> Tuple[str, str, str]:
         <span class="overlay-amount" id="pgCoinsAmount">0 gp</span>
       </div>
       <div class="overlay-progress">
-        <div class="progress-track overlay-track">
+        <div class="progress-track overlay-track" id="pgOverlayTrack">
           <div class="progress-fill progress-fill-selling" id="pgOverlaySellingFill" style="width:0%;"></div>
           <div class="progress-fill progress-fill-liquid" id="pgOverlayFill" style="width:0%;"></div>
         </div>
