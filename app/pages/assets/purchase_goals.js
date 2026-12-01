@@ -1181,7 +1181,6 @@
   function renderSellingView(setup) {
     var listEl = document.getElementById('pgSellList');
     var emptyEl = document.getElementById('pgSellEmpty');
-    var totalEl = document.getElementById('pgSellTotal');
     var inputEl = document.getElementById('pgSellSearchInput');
     var suggestEl = document.getElementById('pgSellSuggestions');
 
@@ -1194,11 +1193,6 @@
     }
 
     var items = setup.sellingToward || [];
-    var total = setup.sellingTotal || 0;
-    totalEl.innerHTML = items.length
-      ? '<span>Selling toward this setup</span><span class="pg-sell-total-gp">' + formatGpLabel(total) + '</span>'
-      : '';
-    totalEl.style.display = items.length ? '' : 'none';
     renderSellSortButtons(setup, items);
 
     // Leave the list alone while a quantity is being typed: the background
