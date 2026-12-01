@@ -394,7 +394,9 @@
   // animate instead of flickering.
   function updateOverlay(setup) {
     var pct = Math.max(0, Math.min(100, setup.progressPct));
-    tickNumberText(document.getElementById('pgCoinsAmount'), PG.data.coins, formatGpLabel);
+    // Liquid gp plus the value of the selling list, as one number. The hover
+    // tooltips on the bar split the two.
+    tickNumberText(document.getElementById('pgCoinsAmount'), (PG.data.coins || 0) + (setup.sellingTotal || 0), formatGpLabel);
     tickNumberText(document.getElementById('pgCostAmount'), setup.totalCost, formatGpLabel);
 
     var fillEl = document.getElementById('pgOverlayFill');
