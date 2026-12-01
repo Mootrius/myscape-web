@@ -138,7 +138,6 @@ def _purchase_goals_panel_markup() -> Tuple[str, str, str]:
                 <img class="gear-next-purchase-icon" id="pgNpIcon" src="" alt="" />
               </div>
               <div class="gear-next-purchase-body">
-                <div class="gear-next-purchase-label">Next purchase</div>
                 <div class="gear-next-purchase-name" id="pgNpName"></div>
                 <div class="progress-track"><div class="progress-fill" id="pgNpFill" style="width:0%;"></div></div>
                 <div class="gear-next-purchase-amount" id="pgNpAmount"></div>
