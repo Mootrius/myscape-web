@@ -225,16 +225,9 @@
     row.className = 'game-account-row';
 
     const nameEl = document.createElement('span');
-    nameEl.className = 'game-account-name' + (gameAccount.linked ? '' : ' game-account-name--unlinked');
+    nameEl.className = 'game-account-name' + (gameAccount.linked ? '' : ' game-account-name--unlinked') + (gameAccount.active ? ' game-account-name--active' : '');
     nameEl.textContent = gameAccount.linked ? gameAccount.runescape_name : 'Not yet linked';
     row.appendChild(nameEl);
-
-    if (gameAccount.active) {
-      const badge = document.createElement('span');
-      badge.className = 'game-account-active-badge';
-      badge.textContent = 'ACTIVE';
-      nameEl.appendChild(badge);
-    }
 
     // A friend request waiting on this character; SWITCH to it to see the
     // sender in the Friends section.
