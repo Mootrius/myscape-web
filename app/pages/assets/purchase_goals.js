@@ -400,6 +400,9 @@
     var fillEl = document.getElementById('pgOverlayFill');
     fillEl.style.width = pct + '%';
     fillEl.classList.toggle('funded-fill', !!setup.funded);
+    // Hovering the solid part shows the liquid gp; the dimmed part shows what
+    // the selling list is worth.
+    fillEl.setAttribute('data-tooltip', 'Liquid \u2022 ' + formatGpLabel(PG.data.coins));
 
     // Dimmed segment behind the solid one: coins plus what is being sold, as
     // a share of the cost. Only the solid part is liquid gp; "Next purchase"
@@ -411,6 +414,7 @@
       sellPct = Math.max(pct, Math.min(100, sellPct));
       sellFillEl.style.width = sellPct + '%';
       sellFillEl.classList.toggle('funded-fill', sellPct >= 100);
+      sellFillEl.setAttribute('data-tooltip', 'Selling \u2022 ' + formatGpLabel(setup.sellingTotal || 0));
     }
 
     var iconImgEl = document.getElementById('pgOverlayIconImg');
