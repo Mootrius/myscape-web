@@ -1067,10 +1067,10 @@
   });
 
   // The full list in the shape PUT /api/gear-setups/<id>/selling-toward takes.
-  // Uses each row's stored ("requested") quantity, not the owned-clamped one.
+  // Quantity is not sent: every entry sells all the player owns.
   function sellingPayload(items) {
     return items.map(function (i) {
-      return { item_id: i.itemId, quantity: i.requested != null ? i.requested : i.quantity };
+      return { item_id: i.itemId };
     });
   }
 
@@ -1197,7 +1197,7 @@
     var items = setup.sellingToward || [];
     renderSellSortButtons(setup, items);
 
-    // Leave the list alone while a quantity is being typed: the background
+    // Leave the list alone while something in it has focus: the background
     // poll would rebuild the input and drop the cursor.
     if (listEl.contains(document.activeElement)) return;
 
@@ -1213,12 +1213,11 @@
     listEl.innerHTML = sortedSellItems(items, PG.sellSort).map(function (item) {
       var rowCls = 'gear-summary-row pg-sell-row' + (item.quantity <= 0 ? ' unpurchasable' : '');
       var valueHtml = item.value != null
-        ? '<span class="gear-summary-row-cost">' + formatGpLabel(item.value) + '</span>'
+        ? '<span class="gear-summary-row-cost" data-tooltip="' + formatGp(item.quantity) + (item.unitPrice != null ? ' \u00d7 ' + formatGp(item.unitPrice) + ' gp' : '') + '">' + formatGpLabel(item.value) + '</span>'
         : '<span class="gear-summary-row-cost na" data-tooltip="No Grand Exchange value">n/a</span>';
       return '<div class="' + rowCls + '" data-item-id="' + item.itemId + '">' +
         (item.icon ? '<img class="gear-summary-row-icon" src="' + esc(item.icon) + '" alt="" draggable="false" />' : '<span class="gear-summary-row-icon"></span>') +
         '<span class="gear-summary-row-name">' + esc(item.itemName) + '</span>' +
-        '<input type="number" class="pg-sell-qty" min="1" max="' + item.owned + '" value="' + item.quantity + '" aria-label="Quantity to sell" data-tooltip="You own ' + formatGp(item.owned) + '" />' +
         valueHtml +
         '<button type="button" class="pg-sell-remove" aria-label="Remove" data-tooltip="Remove">&times;</button>' +
         '</div>';
@@ -1228,17 +1227,6 @@
       var itemId = parseInt(row.getAttribute('data-item-id'), 10);
       row.querySelector('.pg-sell-remove').addEventListener('click', function () {
         saveSellingToward(setup, sellingPayload(items.filter(function (i) { return i.itemId !== itemId; })));
-      });
-      var qtyEl = row.querySelector('.pg-sell-qty');
-      qtyEl.addEventListener('change', function () {
-        var current = items.find(function (i) { return i.itemId === itemId; });
-        var q = parseInt(qtyEl.value, 10);
-        if (!isFinite(q) || q < 1) q = 1;
-        if (current && current.owned > 0 && q > current.owned) q = current.owned;
-        var payload = sellingPayload(items).map(function (p) {
-          return p.item_id === itemId ? { item_id: itemId, quantity: q } : p;
-        });
-        saveSellingToward(setup, payload);
       });
     });
     wireSellDrag(listEl, setup, items, PG.sellSort === 'custom');
@@ -1270,9 +1258,9 @@
         box.classList.remove('show');
         box.innerHTML = '';
         var existing = setup.sellingToward || [];
-        // Already listed: nothing to add (its quantity is editable in the list).
+        // Already listed: nothing to add.
         if (existing.some(function (i) { return i.itemId === itemId; })) return;
-        saveSellingToward(setup, sellingPayload(existing).concat([{ item_id: itemId, quantity: owned }]));
+        saveSellingToward(setup, sellingPayload(existing).concat([{ item_id: itemId }]));
       });
     });
   }

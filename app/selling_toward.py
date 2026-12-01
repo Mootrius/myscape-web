@@ -1,6 +1,7 @@
 """Purchase Goals "Selling toward": items a player plans to sell to afford a
-setup. The list lives on GearSetup.selling_toward as [{"itemId", "itemName",
-"quantity"}]; this module searches what the player owns (the same storages the
+setup. The list lives on GearSetup.selling_toward as [{"itemId", "itemName"}]
+(older rows also carry an unused "quantity"); every entry sells everything
+the player owns. This module searches what the player owns (the same storages the
 Storages Viewer shows) and values entries at live Grand Exchange prices.
 Their sale value only extends the setup's progress bar (a dimmed segment);
 "Next purchase" and slot colours keep using liquid coins alone.
@@ -83,8 +84,8 @@ def resolve_selling_toward(
     raw: Optional[list], owned: Dict[int, int], mapping: dict, prices: dict
 ) -> Tuple[List[dict], int]:
     """Turns a stored list into the rows the page renders plus the total sale
-    value. Quantity is clamped to what is owned right now (the stored number is
-    kept, so re-acquiring an item restores it). Items with no GE value are
+    value. Each entry's quantity is everything owned right now, so it follows
+    the player's storages. Items with no GE value are
     listed with value None and add nothing.
     """
     rows: List[dict] = []
@@ -94,8 +95,7 @@ def resolve_selling_toward(
         if not isinstance(item_id, int):
             continue
         have = owned.get(item_id, 0)
-        wanted = int(entry.get("quantity") or 0)
-        quantity = min(wanted, have)
+        quantity = have
         display = resolve_item_display(item_id, entry.get("itemName"), mapping)
         unit = _unit_price(item_id, prices)
         value = unit * quantity if unit is not None else None
@@ -106,9 +106,6 @@ def resolve_selling_toward(
             "itemName": display["name"],
             "icon": display["icon"],
             "quantity": quantity,
-            # What is stored, before clamping to what is owned: the page sends
-            # it back unchanged when another row is edited.
-            "requested": wanted,
             "owned": have,
             "unitPrice": unit,
             "value": value,

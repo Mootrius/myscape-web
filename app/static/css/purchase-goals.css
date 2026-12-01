@@ -360,14 +360,8 @@ button.primary#pgNameSave, .pg-setup-form-save {
 .pg-seg-btn.active { color: var(--gold); box-shadow: inset 0 0 0 1px var(--gold); }
 
 /* "Selling toward" view: sort buttons, search, then rows that reuse
-   .gear-summary-row with a quantity box and a remove button. */
+   .gear-summary-row with a remove button. */
 .pg-sell-search { margin-bottom: 12px; }
-/* Doubled up (.pg-sell-row input.) to beat the site-wide input[type="number"]
-   width/padding. */
-.pg-sell-row input.pg-sell-qty {
-  flex: 0 0 78px; width: 78px; min-width: 0; height: 24px; margin: 0; padding: 0 6px;
-  font-size: 12px; text-align: right;
-}
 button.pg-sell-remove {
   flex: 0 0 auto; width: auto; margin: 0; padding: 0 2px;
   background: none; border: 0; color: var(--text-faint); font-size: 17px; line-height: 1; cursor: pointer;
@@ -860,7 +854,6 @@ button.pg-sell-remove:hover { color: var(--red); }
   body:not(.phone-off) .pg-setup-form input[type="text"] { font-size: 16px; height: 40px; }
   body:not(.phone-off) .sort-btn { height: 36px; font-size: 11px; }
   body:not(.phone-off) .pg-seg-btn { height: 36px; font-size: 11px; }
-  body:not(.phone-off) .pg-sell-row input.pg-sell-qty { font-size: 16px; height: 32px; flex-basis: 84px; width: 84px; }
 }
 
 @media (max-width: 700px) {

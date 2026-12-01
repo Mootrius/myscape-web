@@ -339,7 +339,7 @@ def set_selling_toward(
 ):
     """Replaces a setup's "Selling toward" list. An item newly added must be
     one the player owns now; entries already on the list stay even if since
-    sold, so quantities can still be edited. Names are stored from the
+    sold. Every entry sells the full amount owned. Names are stored from the
     server's own lookup, never trusted from the client.
     """
     setup = _get_owned_gear_setup(db, game_account, setup_id)
@@ -355,7 +355,7 @@ def set_selling_toward(
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="You don't have that item.")
         fallback = (breakdown.get(item.item_id) or {}).get("itemName")
         name = resolve_item_display(item.item_id, fallback, mapping)["name"]
-        new_list.append({"itemId": item.item_id, "itemName": name, "quantity": item.quantity})
+        new_list.append({"itemId": item.item_id, "itemName": name})
     # Whole-list assignment: SQLAlchemy does not detect in-place JSONB edits.
     setup.selling_toward = new_list
     db.commit()

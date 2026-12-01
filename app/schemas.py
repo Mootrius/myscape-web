@@ -1301,19 +1301,13 @@ class MoveGearSlotItemRequest(BaseModel):
 
 
 MAX_SELLING_TOWARD_ITEMS = 200
-MAX_SELLING_TOWARD_QUANTITY = 2_147_483_647
 
 
 class SellingTowardItemIn(BaseModel):
     item_id: int
-    quantity: int
-
-    @field_validator("quantity")
-    @classmethod
-    def check_quantity(cls, value: int) -> int:
-        if value < 1 or value > MAX_SELLING_TOWARD_QUANTITY:
-            raise ValueError("quantity must be at least 1.")
-        return value
+    # Ignored: an entry always sells everything the player owns. Still
+    # accepted so older clients that send it keep working.
+    quantity: Optional[int] = None
 
 
 class SetSellingTowardRequest(BaseModel):
