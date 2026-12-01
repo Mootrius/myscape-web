@@ -152,6 +152,7 @@ def _purchase_goals_panel_markup() -> Tuple[str, str, str]:
               <div class="suggestions" id="pgSellSuggestions"></div>
             </div>
             <div class="pg-sell-total" id="pgSellTotal"></div>
+            <div class="gear-summary-sort" id="pgSellSortButtons" style="display:none;"></div>
             <p class="gear-summary-empty" id="pgSellEmpty" style="display:none;"></p>
             <div class="gear-summary-list" id="pgSellList"></div>
           </div>

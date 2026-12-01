@@ -960,3 +960,5 @@ button.pg-sell-remove:hover { color: var(--red); }
   body:not(.phone-off) .pg-import-icon-btn { padding: 10px; margin: -10px; }
 }
 
+/* Row being dragged in the SELLING TOWARD list (Custom sort). */
+.pg-sell-row.dragging { opacity: 0.4; }

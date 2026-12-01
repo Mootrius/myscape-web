@@ -28,6 +28,14 @@
   try {
     if (window.localStorage.getItem('pgSummaryTab') === 'selling') PG.summaryTab = 'selling';
   } catch (e) { /* storage blocked: stay on 'next' */ }
+  // Sort mode of the SELLING TOWARD list. Same five modes as Still to
+  // Purchase, but a per-viewer display preference kept in localStorage;
+  // 'custom' is the saved list order (drag to change it).
+  PG.sellSort = 'high_to_low';
+  try {
+    var storedSellSort = window.localStorage.getItem('pgSellSort');
+    if (['high_to_low', 'low_to_high', 'alphabetical', 'reverse_alphabetical', 'custom'].indexOf(storedSellSort) !== -1) PG.sellSort = storedSellSort;
+  } catch (e) { /* storage blocked: stay on high_to_low */ }
 
   // Remembers the last active setup across reloads. Plain localStorage,
   // deliberately not scoped per player: a stale id matches no setup and
@@ -1068,6 +1076,104 @@
     if (data) { PG.stateVersion++; PG.data = data; render(); }
   }
 
+  // The list in display order. 'custom' keeps the saved order; items with no
+  // GE value count as 0 gp for the GP sorts.
+  function sortedSellItems(items, mode) {
+    var out = items.slice();
+    function val(i) { return i.value != null ? i.value : -1; }
+    function name(i) { return String(i.itemName || '').toLowerCase(); }
+    if (mode === 'high_to_low') out.sort(function (a, b) { return val(b) - val(a) || (name(a) < name(b) ? -1 : 1); });
+    else if (mode === 'low_to_high') out.sort(function (a, b) { return val(a) - val(b) || (name(a) < name(b) ? -1 : 1); });
+    else if (mode === 'alphabetical') out.sort(function (a, b) { return name(a) < name(b) ? -1 : name(a) > name(b) ? 1 : 0; });
+    else if (mode === 'reverse_alphabetical') out.sort(function (a, b) { return name(a) < name(b) ? 1 : name(a) > name(b) ? -1 : 0; });
+    return out;
+  }
+
+  // Same GP / A-Z / Custom buttons as Still to Purchase (renderSortButtons).
+  function renderSellSortButtons(setup, items) {
+    var el = document.getElementById('pgSellSortButtons');
+    if (!el) return;
+    el.style.display = items.length ? '' : 'none';
+    var mode = PG.sellSort;
+    var active = SORT_MODE_METRIC[mode] || SORT_MODE_METRIC.high_to_low;
+    function arrow(metric) {
+      if (active.metric !== metric) return '';
+      return active.dir === 'asc' ? ' \u2191' : ' \u2193';
+    }
+    el.innerHTML =
+      '<button type="button" class="sort-btn' + (active.metric === 'gp' ? ' active' : '') + '" data-sort-metric="gp" data-tooltip="Sort by GP value">GP<span class="sort-btn-arrow">' + arrow('gp') + '</span></button>' +
+      '<button type="button" class="sort-btn' + (active.metric === 'alpha' ? ' active' : '') + '" data-sort-metric="alpha" data-tooltip="Sort alphabetically">A-Z<span class="sort-btn-arrow">' + arrow('alpha') + '</span></button>' +
+      '<button type="button" class="sort-btn' + (mode === 'custom' ? ' active' : '') + '" data-sort-metric="custom" data-tooltip="Sort by custom order">Custom</button>';
+    el.querySelectorAll('.sort-btn').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var metric = btn.getAttribute('data-sort-metric');
+        var newMode;
+        if (metric === 'custom') {
+          newMode = 'custom';
+        } else {
+          var dir = active.metric === metric ? (active.dir === 'asc' ? 'desc' : 'asc') : (SORT_METRIC_DEFAULT_DIR[metric] || 'desc');
+          newMode = SORT_METRIC_MODE[metric][dir];
+        }
+        if (newMode === mode) return;
+        PG.sellSort = newMode;
+        try { window.localStorage.setItem('pgSellSort', newMode); } catch (err) { /* ignore */ }
+        renderSellingView(setup);
+      });
+    });
+  }
+
+  // Custom mode: drag rows to reorder, saved as the list order. Outside
+  // Custom, pressing a row pulses the CUSTOM button (like the Next Purchase
+  // list does), since dragging does nothing there.
+  function wireSellDrag(listEl, setup, items, custom) {
+    var rows = listEl.querySelectorAll('.pg-sell-row');
+    if (!custom) {
+      rows.forEach(function (row) {
+        row.addEventListener('pointerdown', function (e) {
+          if (e.target.closest('input, button')) return;
+          var btn = document.querySelector('#pgSellSortButtons .sort-btn[data-sort-metric="custom"]');
+          if (!btn) return;
+          btn.classList.remove('glow');
+          void btn.offsetWidth;
+          btn.classList.add('glow');
+        });
+      });
+      return;
+    }
+    var dragged = null;
+    var moved = false;
+    rows.forEach(function (row) {
+      row.classList.add('draggable');
+      row.setAttribute('draggable', 'true');
+      row.addEventListener('dragstart', function (e) {
+        dragged = row;
+        moved = false;
+        e.dataTransfer.effectAllowed = 'move';
+        e.dataTransfer.setData('text/plain', row.getAttribute('data-item-id'));
+        setTimeout(function () { row.classList.add('dragging'); }, 0);
+      });
+      row.addEventListener('dragover', function (e) {
+        if (!dragged || dragged === row) return;
+        e.preventDefault();
+        var rect = row.getBoundingClientRect();
+        listEl.insertBefore(dragged, e.clientY > rect.top + rect.height / 2 ? row.nextSibling : row);
+        moved = true;
+      });
+      row.addEventListener('drop', function (e) { e.preventDefault(); });
+      row.addEventListener('dragend', function () {
+        row.classList.remove('dragging');
+        dragged = null;
+        if (!moved) return;
+        var byId = {};
+        sellingPayload(items).forEach(function (p) { byId[p.item_id] = p; });
+        var order = Array.prototype.slice.call(listEl.querySelectorAll('.pg-sell-row')).map(function (r) {
+          return byId[parseInt(r.getAttribute('data-item-id'), 10)];
+        }).filter(Boolean);
+        saveSellingToward(setup, order);
+      });
+    });
+  }
+
   function renderSellingView(setup) {
     var listEl = document.getElementById('pgSellList');
     var emptyEl = document.getElementById('pgSellEmpty');
@@ -1089,6 +1195,7 @@
       ? '<span>Selling toward this setup</span><span class="pg-sell-total-gp">' + formatGpLabel(total) + '</span>'
       : '';
     totalEl.style.display = items.length ? '' : 'none';
+    renderSellSortButtons(setup, items);
 
     // Leave the list alone while a quantity is being typed: the background
     // poll would rebuild the input and drop the cursor.
@@ -1103,7 +1210,7 @@
     }
     emptyEl.style.display = 'none';
     listEl.style.display = '';
-    listEl.innerHTML = items.map(function (item) {
+    listEl.innerHTML = sortedSellItems(items, PG.sellSort).map(function (item) {
       var rowCls = 'gear-summary-row pg-sell-row' + (item.quantity <= 0 ? ' unpurchasable' : '');
       var valueHtml = item.value != null
         ? '<span class="gear-summary-row-cost">' + formatGpLabel(item.value) + '</span>'
@@ -1134,6 +1241,7 @@
         saveSellingToward(setup, payload);
       });
     });
+    wireSellDrag(listEl, setup, items, PG.sellSort === 'custom');
   }
 
   function renderSellSuggestions(results) {
