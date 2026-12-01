@@ -67,6 +67,29 @@ def unlink_via_session(
     revoke_link(db, game_account)
 
 
+@router.post("/link/game-accounts/{game_account_id}/unlink", status_code=status.HTTP_204_NO_CONTENT)
+def unlink_game_account(
+    game_account_id: uuid.UUID,
+    db: Session = Depends(get_db),
+    account: Account = Depends(get_current_account_from_session),
+):
+    """Unlinks any one of the signed-in Account's characters from RuneLite (the
+    account page's "Unlink" button on a character row), active or not. Like
+    unlink_via_session it keeps the row and its data for a later re-link and
+    revokes the plugin's keys (revoke_link). The account page offers it only
+    for linked characters; calling it on an unlinked one is a harmless no-op.
+    Uses the unverified-allowed dependency: this is account management.
+    """
+    game_account = (
+        db.query(GameAccount)
+        .filter(GameAccount.id == game_account_id, GameAccount.account_id == account.id)
+        .first()
+    )
+    if game_account is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Game account not found.")
+    revoke_link(db, game_account)
+
+
 @router.post("/link/start", response_model=LinkStartResponse)
 def start_link(
     db: Session = Depends(get_db),

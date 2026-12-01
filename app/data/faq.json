@@ -347,7 +347,7 @@
  {
   "category": "Linking & Accounts",
   "question": "How do I unlink my character?",
-  "answer": "You can unlink your character by clicking the \"UNLINK\" button in the RuneLite plugin's sidebar. You can also delete a character, or your entire myscape account, from the [Account page](https://myscape.io/account) on myscape.io, but doing so will delete your character or account data on myscape permanently.",
+  "answer": "You can unlink your character by clicking the \"UNLINK\" button in the RuneLite plugin's sidebar, or by clicking the broken chain icon next to the character on the [Account page](https://myscape.io/account). You can also delete a character, or your entire myscape account, from the [Account page](https://myscape.io/account) on myscape.io, but doing so will delete your character or account data on myscape permanently.",
   "id": 11,
   "tags": [
    "unlink",

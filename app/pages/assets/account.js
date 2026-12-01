@@ -8,6 +8,10 @@
   // trashDeleteBtnHtml.
   const TRASH_ICON_SVG = '<svg class="trash-delete-icon" width="15" height="15" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M2 4H14" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><path d="M6 4V2.5C6 2.22386 6.22386 2 6.5 2H9.5C9.77614 2 10 2.22386 10 2.5V4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M3.5 4L4.1 13.2C4.13 13.66 4.51 14 4.97 14H11.03C11.49 14 11.87 13.66 11.9 13.2L12.5 4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M6.5 6.5V11.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/><path d="M9.5 6.5V11.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>';
 
+  // A chain with a gap in the middle: two links on a diagonal, ends apart. Used
+  // by UNLINK (Linked Accounts) with the same two-step confirm as the trash can.
+  const UNLINK_ICON_SVG = '<svg class="trash-delete-icon" width="15" height="15" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><rect x="-3" y="-2" width="6" height="4" rx="2" transform="translate(11.4 4.6) rotate(-45)" stroke="currentColor" stroke-width="1.4"/><rect x="-3" y="-2" width="6" height="4" rx="2" transform="translate(4.6 11.4) rotate(-45)" stroke="currentColor" stroke-width="1.4"/></svg>';
+
   function trashDeleteBtnHtml(confirmLabel) {
     return TRASH_ICON_SVG + '<span class="trash-delete-confirm">' + confirmLabel + '</span>';
   }
@@ -270,6 +274,47 @@
         }
       });
       actions.appendChild(switchBtn);
+    }
+
+    // UNLINK sits between SWITCH and the trash can, for linked characters
+    // only. Keeps the character's data (a later link restores it); same
+    // two-step confirm as delete, since friends are cleared and the plugin's
+    // key is revoked.
+    if (gameAccount.linked) {
+      const unlinkBtn = document.createElement('button');
+      unlinkBtn.type = 'button';
+      unlinkBtn.className = 'trash-delete-btn unlink-btn';
+      unlinkBtn.setAttribute('aria-label', 'Unlink character');
+      unlinkBtn.setAttribute('data-tooltip', 'Unlink character');
+      unlinkBtn.innerHTML = UNLINK_ICON_SVG + '<span class="trash-delete-confirm">UNLINK?</span>';
+      wireTrashDeleteBtn(unlinkBtn, async () => {
+        gameAccountsError.classList.remove('show');
+        unlinkBtn.disabled = true;
+        try {
+          const res = await fetch(`/api/link/game-accounts/${gameAccount.id}/unlink`, { method: 'POST' });
+          if (res.ok) {
+            // The active character's link banner (_link_banner in app/pages/)
+            // is server-rendered, so reload to show it.
+            if (gameAccount.active) {
+              window.location.reload();
+              return;
+            }
+            await loadGameAccounts();
+            return;
+          }
+          const data = await res.json().catch(() => ({}));
+          gameAccountsError.textContent = describeError(data, 'Could not unlink this character.');
+          gameAccountsError.classList.add('show');
+          unlinkBtn.classList.remove('trash-delete-btn--confirm');
+        } catch (err) {
+          gameAccountsError.textContent = 'Something went wrong. Please try again.';
+          gameAccountsError.classList.add('show');
+          unlinkBtn.classList.remove('trash-delete-btn--confirm');
+        } finally {
+          unlinkBtn.disabled = false;
+        }
+      });
+      actions.appendChild(unlinkBtn);
     }
 
     const removeBtn = document.createElement('button');
