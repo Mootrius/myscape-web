@@ -106,7 +106,10 @@ def _purchase_goals_panel_markup() -> Tuple[str, str, str]:
         <span class="overlay-amount" id="pgCoinsAmount">0 gp</span>
       </div>
       <div class="overlay-progress">
-        <div class="progress-track overlay-track"><div class="progress-fill" id="pgOverlayFill" style="width:0%;"></div></div>
+        <div class="progress-track overlay-track">
+          <div class="progress-fill progress-fill-selling" id="pgOverlaySellingFill" style="width:0%;"></div>
+          <div class="progress-fill progress-fill-liquid" id="pgOverlayFill" style="width:0%;"></div>
+        </div>
       </div>
       <div class="overlay-side overlay-target">
         <div class="overlay-icon-wrap" id="pgIconTrigger">
@@ -124,20 +127,35 @@ def _purchase_goals_panel_markup() -> Tuple[str, str, str]:
       </div>
       <div class="pg-summary-col">
         <div class="gear-summary">
-          <div class="gear-summary-sort" id="pgSortButtons"></div>
-          <div class="gear-next-purchase" id="pgNextPurchase" style="display:none;">
-            <div class="gear-next-purchase-icon-wrap">
-              <img class="gear-next-purchase-icon" id="pgNpIcon" src="" alt="" />
-            </div>
-            <div class="gear-next-purchase-body">
-              <div class="gear-next-purchase-label">Next purchase</div>
-              <div class="gear-next-purchase-name" id="pgNpName"></div>
-              <div class="progress-track"><div class="progress-fill" id="pgNpFill" style="width:0%;"></div></div>
-              <div class="gear-next-purchase-amount" id="pgNpAmount"></div>
-            </div>
+          <div class="pg-seg" id="pgSummaryTabs" role="tablist">
+            <button type="button" class="pg-seg-btn active" role="tab" aria-selected="true" data-summary-tab="next">Next purchase</button>
+            <button type="button" class="pg-seg-btn" role="tab" aria-selected="false" data-summary-tab="selling">Selling toward</button>
           </div>
-          <p class="gear-summary-empty" id="pgSummaryEmpty" style="display:none;"></p>
-          <div class="gear-summary-list" id="pgSummaryList"></div>
+          <div id="pgNextView">
+            <div class="gear-summary-sort" id="pgSortButtons"></div>
+            <div class="gear-next-purchase" id="pgNextPurchase" style="display:none;">
+              <div class="gear-next-purchase-icon-wrap">
+                <img class="gear-next-purchase-icon" id="pgNpIcon" src="" alt="" />
+              </div>
+              <div class="gear-next-purchase-body">
+                <div class="gear-next-purchase-label">Next purchase</div>
+                <div class="gear-next-purchase-name" id="pgNpName"></div>
+                <div class="progress-track"><div class="progress-fill" id="pgNpFill" style="width:0%;"></div></div>
+                <div class="gear-next-purchase-amount" id="pgNpAmount"></div>
+              </div>
+            </div>
+            <p class="gear-summary-empty" id="pgSummaryEmpty" style="display:none;"></p>
+            <div class="gear-summary-list" id="pgSummaryList"></div>
+          </div>
+          <div id="pgSellingView" style="display:none;">
+            <div class="search-box search-box-full pg-sell-search">
+              <input type="text" id="pgSellSearchInput" placeholder="Search your items to sell" autocomplete="off" />
+              <div class="suggestions" id="pgSellSuggestions"></div>
+            </div>
+            <div class="pg-sell-total" id="pgSellTotal"></div>
+            <p class="gear-summary-empty" id="pgSellEmpty" style="display:none;"></p>
+            <div class="gear-summary-list" id="pgSellList"></div>
+          </div>
         </div>
       </div>
     </div>

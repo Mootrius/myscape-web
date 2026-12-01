@@ -156,7 +156,12 @@ button.primary#pgNameSave, .pg-setup-form-save {
 .progress-track { height: 9px; background: #100e0b; border-radius: 0; overflow: hidden; border: 1px solid var(--border); }
 .progress-fill { height: 100%; background: var(--gold); border-radius: 0; transition: width 0.5s ease; }
 .progress-fill.funded-fill { background: var(--green); }
-.progress-track.overlay-track { height: 16px; }
+.progress-track.overlay-track { height: 16px; position: relative; }
+/* The overlay bar has two segments (updateOverlay in app/pages/): the solid
+   liquid-gp fill on top, and behind it a dimmed fill out to coins + the sale
+   value of the "Selling toward" list. */
+.progress-fill-selling { position: absolute; top: 0; left: 0; opacity: 0.45; }
+.progress-fill-liquid { position: relative; }
 
 .overlay-icon-wrap {
   width: 44px; height: 44px; flex-shrink: 0; cursor: pointer; border-radius: 50%;
@@ -336,6 +341,44 @@ button.primary#pgNameSave, .pg-setup-form-save {
 }
 .sort-btn.glow { animation: sort-btn-custom-glow 0.6s ease-in-out 2; }
 .gear-summary-empty { font-size: 12.5px; color: var(--text-dim); }
+
+/* NEXT PURCHASE / SELLING TOWARD segmented control above the sort buttons
+   (applySummaryTab in app/pages/). Same 25px height and small caps as .sort-btn. */
+.pg-seg {
+  display: flex; margin-bottom: 12px;
+  border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden;
+}
+.pg-seg-btn {
+  flex: 1; height: 25px; margin: 0; padding: 0 4px; width: auto;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 10.5px; letter-spacing: 0.03em; text-transform: uppercase; text-align: center;
+  color: var(--text-dim); background: var(--panel-2);
+  border: 0; border-radius: 0; cursor: pointer;
+}
+.pg-seg-btn + .pg-seg-btn { border-left: 1px solid var(--border); }
+.pg-seg-btn:hover { color: var(--text); }
+.pg-seg-btn.active { color: var(--gold); box-shadow: inset 0 0 0 1px var(--gold); }
+
+/* "Selling toward" view: search, running total, then rows that reuse
+   .gear-summary-row with a quantity box and a remove button. */
+.pg-sell-search { margin-bottom: 12px; }
+.pg-sell-total {
+  display: flex; justify-content: space-between; align-items: baseline; gap: 10px;
+  margin-bottom: 10px; font-size: 11px; letter-spacing: 0.03em; text-transform: uppercase; color: var(--text-dim);
+}
+.pg-sell-total-gp { font-size: 13px; color: var(--gold); letter-spacing: 0; text-transform: none; }
+/* Doubled up (.pg-sell-row input.) to beat the site-wide input[type="number"]
+   width/padding. */
+.pg-sell-row input.pg-sell-qty {
+  flex: 0 0 78px; width: 78px; min-width: 0; height: 24px; margin: 0; padding: 0 6px;
+  font-size: 12px; text-align: right;
+}
+button.pg-sell-remove {
+  flex: 0 0 auto; width: auto; margin: 0; padding: 0 2px;
+  background: none; border: 0; color: var(--text-faint); font-size: 17px; line-height: 1; cursor: pointer;
+}
+button.pg-sell-remove:hover { color: var(--red); }
+.pg-sell-suggest-owned { margin-left: auto; padding-left: 10px; font-size: 11px; color: var(--text-faint); white-space: nowrap; }
 .gear-next-purchase { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
 .gear-next-purchase-icon-wrap {
   width: 44px; height: 44px; flex: none; display: flex; align-items: center; justify-content: center;
@@ -822,6 +865,8 @@ button.primary#pgNameSave, .pg-setup-form-save {
   body:not(.phone-off) .search-box input[type="text"],
   body:not(.phone-off) .pg-setup-form input[type="text"] { font-size: 16px; height: 40px; }
   body:not(.phone-off) .sort-btn { height: 36px; font-size: 11px; }
+  body:not(.phone-off) .pg-seg-btn { height: 36px; font-size: 11px; }
+  body:not(.phone-off) .pg-sell-row input.pg-sell-qty { font-size: 16px; height: 32px; flex-basis: 84px; width: 84px; }
 }
 
 @media (max-width: 700px) {

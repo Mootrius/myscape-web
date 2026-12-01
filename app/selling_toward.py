@@ -106,6 +106,9 @@ def resolve_selling_toward(
             "itemName": display["name"],
             "icon": display["icon"],
             "quantity": quantity,
+            # What is stored, before clamping to what is owned: the page sends
+            # it back unchanged when another row is edited.
+            "requested": wanted,
             "owned": have,
             "unitPrice": unit,
             "value": value,

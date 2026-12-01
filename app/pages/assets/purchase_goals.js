@@ -20,7 +20,14 @@
     // response to PG.data. loadState() snapshots it before its fetch and
     // drops the poll's response if it changed meanwhile.
     stateVersion: 0,
+    // Which view the summary column shows: 'next' (Next purchase + Still to
+    // Purchase list) or 'selling' (Selling toward). Remembered per browser.
+    summaryTab: 'next',
+    sellSetupId: null,  // setup whose Selling toward search is showing (cleared on switch)
   };
+  try {
+    if (window.localStorage.getItem('pgSummaryTab') === 'selling') PG.summaryTab = 'selling';
+  } catch (e) { /* storage blocked: stay on 'next' */ }
 
   // Remembers the last active setup across reloads. Plain localStorage,
   // deliberately not scoped per player: a stale id matches no setup and
@@ -361,6 +368,8 @@
     document.getElementById('pgGearFrame').innerHTML = doll + grid;
     renderSortButtons(setup);
     renderSummaryList(setup);
+    renderSellingView(setup);
+    applySummaryTab();
 
     // Pin the column to the gear frame's width (see .pg-doll-wrap in
     // purchase-goals.css); otherwise the slot picker would stretch the row
@@ -383,6 +392,18 @@
     var fillEl = document.getElementById('pgOverlayFill');
     fillEl.style.width = pct + '%';
     fillEl.classList.toggle('funded-fill', !!setup.funded);
+
+    // Dimmed segment behind the solid one: coins plus what is being sold, as
+    // a share of the cost. Only the solid part is liquid gp; "Next purchase"
+    // and the slot colours ignore the selling list. Absent (landing demo,
+    // shared setups) it equals the solid part and hides behind it.
+    var sellFillEl = document.getElementById('pgOverlaySellingFill');
+    if (sellFillEl) {
+      var sellPct = typeof setup.sellingProgressPct === 'number' ? setup.sellingProgressPct : pct;
+      sellPct = Math.max(pct, Math.min(100, sellPct));
+      sellFillEl.style.width = sellPct + '%';
+      sellFillEl.classList.toggle('funded-fill', sellPct >= 100);
+    }
 
     var iconImgEl = document.getElementById('pgOverlayIconImg');
     var iconPlaceholderEl = document.getElementById('pgOverlayIconPlaceholder');
@@ -503,7 +524,7 @@
   if (!document.body.classList.contains('landing')) {
     window.myscapeTouchTooltipFilter = function (el) {
       return !(el.closest && el.closest(
-        '.sort-btn, .icon-menu-btn, .pg-share-icon-btn, .pg-share-link-btn, .pg-import-icon-btn, .gear-slot-remove'
+        '.sort-btn, .pg-seg-btn, .icon-menu-btn, .pg-share-icon-btn, .pg-share-link-btn, .pg-import-icon-btn, .gear-slot-remove, .pg-sell-remove'
       ));
     };
   }
@@ -1002,6 +1023,171 @@
     }).join('');
     wireSummaryDrag(customMode);
   }
+
+  // ---- Summary tabs and "Selling toward" ----------------------------------
+
+  // Shows the NEXT PURCHASE or SELLING TOWARD view. The tabs are hidden on the
+  // homepage preview, which has no selling list.
+  function applySummaryTab() {
+    var tabsEl = document.getElementById('pgSummaryTabs');
+    var isLanding = document.body.classList.contains('landing');
+    if (tabsEl) tabsEl.style.display = isLanding ? 'none' : '';
+    var tab = isLanding ? 'next' : PG.summaryTab;
+    if (tabsEl) {
+      tabsEl.querySelectorAll('.pg-seg-btn').forEach(function (btn) {
+        var on = btn.getAttribute('data-summary-tab') === tab;
+        btn.classList.toggle('active', on);
+        btn.setAttribute('aria-selected', on ? 'true' : 'false');
+      });
+    }
+    document.getElementById('pgNextView').style.display = tab === 'next' ? '' : 'none';
+    document.getElementById('pgSellingView').style.display = tab === 'selling' ? '' : 'none';
+  }
+
+  document.getElementById('pgSummaryTabs').addEventListener('click', function (e) {
+    var btn = e.target.closest('.pg-seg-btn');
+    if (!btn) return;
+    PG.summaryTab = btn.getAttribute('data-summary-tab') === 'selling' ? 'selling' : 'next';
+    try { window.localStorage.setItem('pgSummaryTab', PG.summaryTab); } catch (err) { /* ignore */ }
+    applySummaryTab();
+  });
+
+  // The full list in the shape PUT /api/gear-setups/<id>/selling-toward takes.
+  // Uses each row's stored ("requested") quantity, not the owned-clamped one.
+  function sellingPayload(items) {
+    return items.map(function (i) {
+      return { item_id: i.itemId, quantity: i.requested != null ? i.requested : i.quantity };
+    });
+  }
+
+  async function saveSellingToward(setup, payloadItems) {
+    var data = await apiCall('/api/gear-setups/' + encodeURIComponent(setup.id) + '/selling-toward', {
+      method: 'PUT', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ items: payloadItems }),
+    });
+    if (data) { PG.stateVersion++; PG.data = data; render(); }
+  }
+
+  function renderSellingView(setup) {
+    var listEl = document.getElementById('pgSellList');
+    var emptyEl = document.getElementById('pgSellEmpty');
+    var totalEl = document.getElementById('pgSellTotal');
+    var inputEl = document.getElementById('pgSellSearchInput');
+    var suggestEl = document.getElementById('pgSellSuggestions');
+
+    // A different setup has its own list: drop the previous search.
+    if (PG.sellSetupId !== setup.id) {
+      PG.sellSetupId = setup.id;
+      inputEl.value = '';
+      suggestEl.classList.remove('show');
+      suggestEl.innerHTML = '';
+    }
+
+    var items = setup.sellingToward || [];
+    var total = setup.sellingTotal || 0;
+    totalEl.innerHTML = items.length
+      ? '<span>Selling toward this setup</span><span class="pg-sell-total-gp">' + formatGpLabel(total) + '</span>'
+      : '';
+    totalEl.style.display = items.length ? '' : 'none';
+
+    // Leave the list alone while a quantity is being typed: the background
+    // poll would rebuild the input and drop the cursor.
+    if (listEl.contains(document.activeElement)) return;
+
+    if (!items.length) {
+      emptyEl.textContent = 'Search your items above to add things you plan to sell toward this setup. Their value fills the dimmed part of the progress bar.';
+      emptyEl.style.display = '';
+      listEl.style.display = 'none';
+      listEl.innerHTML = '';
+      return;
+    }
+    emptyEl.style.display = 'none';
+    listEl.style.display = '';
+    listEl.innerHTML = items.map(function (item) {
+      var rowCls = 'gear-summary-row pg-sell-row' + (item.quantity <= 0 ? ' unpurchasable' : '');
+      var valueHtml = item.value != null
+        ? '<span class="gear-summary-row-cost">' + formatGpLabel(item.value) + '</span>'
+        : '<span class="gear-summary-row-cost na" data-tooltip="No Grand Exchange value">n/a</span>';
+      return '<div class="' + rowCls + '" data-item-id="' + item.itemId + '">' +
+        (item.icon ? '<img class="gear-summary-row-icon" src="' + esc(item.icon) + '" alt="" draggable="false" />' : '<span class="gear-summary-row-icon"></span>') +
+        '<span class="gear-summary-row-name">' + esc(item.itemName) + '</span>' +
+        '<input type="number" class="pg-sell-qty" min="1" max="' + item.owned + '" value="' + item.quantity + '" aria-label="Quantity to sell" data-tooltip="You own ' + formatGp(item.owned) + '" />' +
+        valueHtml +
+        '<button type="button" class="pg-sell-remove" aria-label="Remove" data-tooltip="Remove">&times;</button>' +
+        '</div>';
+    }).join('');
+
+    listEl.querySelectorAll('.pg-sell-row').forEach(function (row) {
+      var itemId = parseInt(row.getAttribute('data-item-id'), 10);
+      row.querySelector('.pg-sell-remove').addEventListener('click', function () {
+        saveSellingToward(setup, sellingPayload(items.filter(function (i) { return i.itemId !== itemId; })));
+      });
+      var qtyEl = row.querySelector('.pg-sell-qty');
+      qtyEl.addEventListener('change', function () {
+        var current = items.find(function (i) { return i.itemId === itemId; });
+        var q = parseInt(qtyEl.value, 10);
+        if (!isFinite(q) || q < 1) q = 1;
+        if (current && current.owned > 0 && q > current.owned) q = current.owned;
+        var payload = sellingPayload(items).map(function (p) {
+          return p.item_id === itemId ? { item_id: itemId, quantity: q } : p;
+        });
+        saveSellingToward(setup, payload);
+      });
+    });
+  }
+
+  function renderSellSuggestions(results) {
+    var box = document.getElementById('pgSellSuggestions');
+    if (!results.length) {
+      box.innerHTML = '<div class="suggestion-empty">No matching items in your storages</div>';
+      box.classList.add('show');
+      return;
+    }
+    box.innerHTML = results.map(function (r) {
+      return '<div class="suggestion" data-item-id="' + r.id + '" data-owned="' + r.owned + '">' +
+        (r.icon ? '<img src="' + esc(r.icon) + '" alt="" />' : '') +
+        '<span>' + esc(r.name) + '</span>' +
+        '<span class="pg-sell-suggest-owned">' + (r.unitPrice == null ? 'no GE value \u00b7 ' : '') + '\u00d7' + formatGp(r.owned) + '</span>' +
+        '</div>';
+    }).join('');
+    box.classList.add('show');
+    box.querySelectorAll('.suggestion[data-item-id]').forEach(function (row) {
+      row.addEventListener('click', function () {
+        var setup = activeSetup();
+        if (!setup) return;
+        var itemId = parseInt(row.getAttribute('data-item-id'), 10);
+        var owned = parseInt(row.getAttribute('data-owned'), 10);
+        var inputEl = document.getElementById('pgSellSearchInput');
+        inputEl.value = '';
+        box.classList.remove('show');
+        box.innerHTML = '';
+        var existing = setup.sellingToward || [];
+        // Already listed: nothing to add (its quantity is editable in the list).
+        if (existing.some(function (i) { return i.itemId === itemId; })) return;
+        saveSellingToward(setup, sellingPayload(existing).concat([{ item_id: itemId, quantity: owned }]));
+      });
+    });
+  }
+
+  (function wireSellSearch() {
+    var input = document.getElementById('pgSellSearchInput');
+    var box = document.getElementById('pgSellSuggestions');
+    var latest = 0;
+    input.addEventListener('input', debounce(async function () {
+      var q = input.value.trim();
+      var ticket = ++latest;
+      if (!q) { box.classList.remove('show'); box.innerHTML = ''; return; }
+      var data = await apiCall('/api/selling-toward/search?q=' + encodeURIComponent(q));
+      if (ticket !== latest || !data) return;  // a newer keystroke superseded this one
+      renderSellSuggestions(data.results || []);
+    }, 200));
+    input.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') { box.classList.remove('show'); input.blur(); }
+    });
+    document.addEventListener('click', function (e) {
+      if (!e.target.closest('.pg-sell-search')) box.classList.remove('show');
+    });
+  })();
 
   // Nudges the CUSTOM sort button (like Mindmaps' glowEditModeButton) when a
   // row is clicked/dragged outside Custom mode, since the gesture does
