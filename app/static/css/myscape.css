@@ -648,9 +648,10 @@ button.trash-delete-btn {
   justify-content: center;
 }
 button.trash-delete-btn:hover { color: var(--red); }
-/* UNLINK (Linked Accounts) reuses the trash-can button; it only warns in red
-   once armed, and highlights in gold on hover. */
-button.unlink-btn:not(.trash-delete-btn--confirm):hover { color: var(--gold); }
+/* UNLINK and SWITCH (Linked Accounts) reuse the trash-can button; UNLINK only
+   warns in red once armed, and both highlight in gold on hover. */
+button.unlink-btn:not(.trash-delete-btn--confirm):hover,
+button.switch-btn:hover { color: var(--gold); }
 .trash-delete-icon { display: block; }
 .trash-delete-confirm {
   display: none;

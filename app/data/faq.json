@@ -410,7 +410,7 @@
  {
   "category": "Linking & Accounts",
   "question": "How do I switch between my linked characters on the website?",
-  "answer": "You can change which OSRS character's data you're viewing on myscape by going to your [Account page](https://myscape.io/account) and pressing the \"SWITCH\" button next to whichever character you'd like to have active. Your other characters' data will still sync in the background, but you'll need to switch back to them in order to view it on the website.",
+  "answer": "You can change which OSRS character's data you're viewing on myscape by going to your [Account page](https://myscape.io/account) and pressing the switch icon (two arrows) next to whichever character you'd like to have active. Your other characters' data will still sync in the background, but you'll need to switch back to them in order to view it on the website.",
   "id": 13,
   "tags": [
    "switch character",

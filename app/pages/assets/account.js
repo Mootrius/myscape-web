@@ -12,6 +12,9 @@
   // by UNLINK (Linked Accounts) with the same two-step confirm as the trash can.
   const UNLINK_ICON_SVG = '<svg class="trash-delete-icon" width="15" height="15" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><rect x="-3" y="-2" width="6" height="4" rx="2" transform="translate(11.4 4.6) rotate(-45)" stroke="currentColor" stroke-width="1.4"/><rect x="-3" y="-2" width="6" height="4" rx="2" transform="translate(4.6 11.4) rotate(-45)" stroke="currentColor" stroke-width="1.4"/></svg>';
 
+  // Two arrows swapping places, for SWITCH (Linked Accounts).
+  const SWITCH_ICON_SVG = '<svg class="trash-delete-icon" width="15" height="15" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M2.5 5H13M10.5 2.5L13 5L10.5 7.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M13.5 11H3M5.5 8.5L3 11L5.5 13.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
   function trashDeleteBtnHtml(confirmLabel) {
     return TRASH_ICON_SVG + '<span class="trash-delete-confirm">' + confirmLabel + '</span>';
   }
@@ -252,8 +255,11 @@
     if (!gameAccount.active) {
       const switchBtn = document.createElement('button');
       switchBtn.type = 'button';
-      switchBtn.className = 'secondary';
-      switchBtn.textContent = 'SWITCH';
+      // Same icon-button look as UNLINK and delete, without the confirm step.
+      switchBtn.className = 'trash-delete-btn switch-btn';
+      switchBtn.setAttribute('aria-label', 'Switch to this character');
+      switchBtn.setAttribute('data-tooltip', 'Switch to this character');
+      switchBtn.innerHTML = SWITCH_ICON_SVG;
       switchBtn.addEventListener('click', async () => {
         gameAccountsError.classList.remove('show');
         switchBtn.disabled = true;
